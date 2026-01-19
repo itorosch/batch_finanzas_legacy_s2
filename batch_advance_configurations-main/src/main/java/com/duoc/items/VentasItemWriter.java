@@ -1,39 +1,36 @@
 package com.duoc.items;
 
-import org.springframework.batch.item.file.FlatFileItemWriter;
-import org.springframework.batch.item.file.FlatFileHeaderCallback;
-import org.springframework.batch.item.file.transform.BeanWrapperFieldExtractor;
-import org.springframework.batch.item.file.transform.DelimitedLineAggregator;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.stereotype.Component;
-
-import com.duoc.business.InformeVenta;
-
 import java.io.IOException;
 import java.io.Writer;
 
-@Component
-public class VentasItemWriter extends FlatFileItemWriter<InformeVenta> {
+import org.springframework.batch.item.file.FlatFileItemWriter;
+import org.springframework.batch.item.file.builder.FlatFileItemWriterBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.FileSystemResource;
 
-    public VentasItemWriter() {
-        setResource(new FileSystemResource("output.csv")); // Define el archivo de salida de los informes
+import com.duoc.business.MovimientoDiario;
 
-        // Configura el encabezado del archivo
-        setHeaderCallback(new FlatFileHeaderCallback() {
-            @Override
-            public void writeHeader(Writer writer) throws IOException {
-                writer.write("Producto,Cantidad Total,Total Ventas"); // Escribe el encabezado en el archivo de salida
-            }
-        });
+@Configuration
+public class VentasItemWriter {
 
-        // Configura el agregador de líneas delimitadas y el extractor de campos
-        DelimitedLineAggregator<InformeVenta> lineAggregator = new DelimitedLineAggregator<>();
-        lineAggregator.setDelimiter(","); // Define el delimitador como coma
+    @Bean
+    public FlatFileItemWriter<MovimientoDiario> itemWriter() {
+        return new FlatFileItemWriterBuilder<MovimientoDiario>()
+                .name("movimientosItemWriter")
+                .resource(new FileSystemResource("output.csv"))
+                .headerCallback(this::writeHeader)
+                .lineAggregator(item -> String.format(
+                        "%s,%s,%s,%s",
+                        item.getId(),
+                        item.getFecha(),
+                        item.getMonto(),
+                        item.getTipo()
+                ))
+                .build();
+    }
 
-        BeanWrapperFieldExtractor<InformeVenta> fieldExtractor = new BeanWrapperFieldExtractor<>();
-        fieldExtractor.setNames(new String[]{"producto", "cantidadTotal", "totalVentas"}); // Define los nombres de los campos
-
-        lineAggregator.setFieldExtractor(fieldExtractor); // Configura el agregador de líneas con el extractor
-        setLineAggregator(lineAggregator); // Asigna el agregador de líneas al escritor
+    private void writeHeader(Writer writer) throws IOException {
+        writer.write("id,fecha,monto,tipo");
     }
 }

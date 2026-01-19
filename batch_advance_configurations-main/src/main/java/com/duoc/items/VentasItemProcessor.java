@@ -1,34 +1,60 @@
 package com.duoc.items;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.batch.item.ItemProcessor;
 import org.springframework.stereotype.Component;
-import org.slf4j.Logger;
 
-import com.duoc.business.InformeVenta;
 import com.duoc.business.InvalidDataException;
-import com.duoc.business.Venta;
+import com.duoc.business.MovimientoDiario;
 
 @Component
-public class VentasItemProcessor implements ItemProcessor<Venta, InformeVenta> {
+public class VentasItemProcessor implements ItemProcessor<MovimientoDiario, MovimientoDiario> {
+
     private static final Logger logger = LoggerFactory.getLogger(VentasItemProcessor.class);
 
+    // yyyy-MM-dd estricto (rechaza yyyy/MM/dd)
+    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("uuuu-MM-dd")
+            .withResolverStyle(ResolverStyle.STRICT);
+
     @Override
-    public InformeVenta process(Venta venta) throws Exception {
-        if (venta.getCantidad() <= 0) {
-            logger.warn("Cantidad inválida para producto {}: {}", venta.getProducto(), venta.getCantidad());
-            throw new InvalidDataException("Cantidad debe ser mayor que 0");
+    public MovimientoDiario process(MovimientoDiario item) throws Exception {
+
+        // --- fecha válida yyyy-MM-dd ---
+        String fecha = item.getFecha();
+        try {
+            LocalDate.parse(fecha, FMT);
+        } catch (Exception e) {
+            logger.warn("Fecha inválida (formato debe ser yyyy-MM-dd) | id={} | fecha={}", item.getId(), fecha);
+            throw new InvalidDataException("Fecha inválida (formato debe ser yyyy-MM-dd)");
         }
 
-        if (venta.getPrecio() == null || venta.getPrecio() <= 0) {
-            logger.warn("Precio inválido para producto {}: {}", venta.getProducto(), venta.getPrecio());
-            throw new InvalidDataException("Precio debe ser mayor que 0");
+        // --- monto no nulo y > 0 ---
+        BigDecimal monto = item.getMonto();
+        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
+            logger.warn("Monto inválido (debe ser > 0) | id={} | monto={}", item.getId(), monto);
+            throw new InvalidDataException("Monto inválido (debe ser > 0)");
         }
 
-        InformeVenta informe = new InformeVenta();
-        informe.setProducto(venta.getProducto());
-        informe.setCantidadTotal(venta.getCantidad());
-        informe.setTotalVentas(venta.getCantidad() * venta.getPrecio());
-        return informe;
+        // --- tipo válido ---
+        String tipo = item.getTipo();
+        if (tipo == null) {
+            throw new InvalidDataException("Tipo nulo");
+        }
+        tipo = tipo.trim().toLowerCase();
+        if (!tipo.equals("debito") && !tipo.equals("credito")) {
+            logger.warn("Tipo inválido (debe ser debito o credito) | id={} | tipo={}", item.getId(), item.getTipo());
+            throw new InvalidDataException("Tipo inválido (debe ser debito o credito)");
+        }
+
+        // normalizamos el tipo (por si venía con espacios)
+        item.setTipo(tipo);
+
+        return item;
     }
 }

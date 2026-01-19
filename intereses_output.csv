@@ -1,0 +1,6 @@
+cuentaId,nombre,saldo,edad,tipo
+101,John Doe,5000,30,ahorro
+106,John Doe,5000,30,ahorro
+102,Jane Smith,8000,25,prestamo
+107,Diana Prince,15000,40,prestamo
+105,Charlie Green,7000,35,hipoteca

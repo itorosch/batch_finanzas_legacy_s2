@@ -1,27 +1,65 @@
 package com.duoc.items;
 
-import org.springframework.batch.item.file.FlatFileItemWriter;
-import org.springframework.batch.item.file.transform.BeanWrapperFieldExtractor;
-import org.springframework.batch.item.file.transform.DelimitedLineAggregator;
-import org.springframework.core.io.FileSystemResource;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import com.duoc.business.Venta;
+import com.duoc.business.InteresTrimestral;
+import com.duoc.business.MovimientoDiario;
 
 @Component
-public class ErrorItemWriter extends FlatFileItemWriter<Venta> {
+public class ErrorItemWriter {
 
-    public ErrorItemWriter() {
-        setResource(new FileSystemResource("errores.csv")); // Define el archivo de salida de errores
+    private static final Logger logger = LoggerFactory.getLogger(ErrorItemWriter.class);
 
-        // Configura el agregador de líneas delimitadas y el extractor de campos
-        DelimitedLineAggregator<Venta> lineAggregator = new DelimitedLineAggregator<>();
-        lineAggregator.setDelimiter(","); // Define el delimitador como coma
+    private BufferedWriter writer;
 
-        BeanWrapperFieldExtractor<Venta> fieldExtractor = new BeanWrapperFieldExtractor<>();
-        fieldExtractor.setNames(new String[]{"id", "producto", "cantidad", "precio"}); // Define los nombres de los campos
+    public void open() throws IOException {
+        writer = new BufferedWriter(new FileWriter("errores.csv", true));
+    }
 
-        lineAggregator.setFieldExtractor(fieldExtractor); // Configura el agregador de líneas con el extractor
-        setLineAggregator(lineAggregator); // Asigna el agregador de líneas al escritor
+    public void close() throws IOException {
+        if (writer != null) {
+            writer.close();
+        }
+    }
+
+    public void writeError(Object item) throws IOException {
+        if (writer == null) {
+            throw new IllegalStateException("El archivo de errores no está abierto.");
+        }
+
+        String line;
+
+        if (item instanceof MovimientoDiario md) {
+            line = String.format(
+                    "%s,%s,%s,%s",
+                    md.getId(),
+                    md.getFecha(),
+                    md.getMonto(),
+                    md.getTipo()
+            );
+        } else if (item instanceof InteresTrimestral it) {
+            line = String.format(
+                    "%s,%s,%s,%s,%s",
+                    it.getCuentaId(),
+                    it.getNombre(),
+                    it.getSaldo(),
+                    it.getEdad(),
+                    it.getTipo()
+            );
+        } else {
+            line = String.valueOf(item);
+        }
+
+        writer.write(line);
+        writer.newLine();
+        writer.flush();
+
+        logger.info("Error registrado en errores.csv: {}", item);
     }
 }

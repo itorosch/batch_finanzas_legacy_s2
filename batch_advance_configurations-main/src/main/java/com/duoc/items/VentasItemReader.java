@@ -8,44 +8,42 @@ import org.springframework.batch.item.file.builder.FlatFileItemReaderBuilder;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.batch.item.ExecutionContext;
-import com.duoc.business.Venta;
+
+import com.duoc.business.MovimientoDiario;
 
 @Component
-public class VentasItemReader implements ItemReader<Venta>, ItemStream {
+public class VentasItemReader implements ItemReader<MovimientoDiario>, ItemStream {
 
-    private final FlatFileItemReader<Venta> delegate; // El lector delegado
+    private final FlatFileItemReader<MovimientoDiario> delegate;
 
     public VentasItemReader() {
-        // Configura el FlatFileItemReader interno
-        this.delegate = new FlatFileItemReaderBuilder<Venta>()
-                .name("ventasItemReader") // Define el nombre del lector
-                .resource(new ClassPathResource("consolidacion_diaria_ventas.csv")) // Ubicación del archivo CSV de entrada
-                .linesToSkip(1) // Omite la primera línea (encabezados)
-                .delimited() // Define el formato de los datos como delimitado
-                .names("id", "producto", "cantidad", "precio") // Define los nombres de los campos
-                .targetType(Venta.class) // Clase objetivo para el mapeo de los datos
+        this.delegate = new FlatFileItemReaderBuilder<MovimientoDiario>()
+                .name("movimientosItemReader")
+                .resource(new ClassPathResource("data/movimientos_financieros_diarios.csv"))
+                .linesToSkip(1)
+                .delimited()
+                .names("id", "fecha", "monto", "tipo")
+                .targetType(MovimientoDiario.class)
                 .build();
-        this.delegate.setStrict(false); // Permite continuar en caso de error en el archivo
+
+        this.delegate.setStrict(false);
     }
 
     @Override
-    public Venta read() throws Exception {
-        return delegate.read(); // Delegado para la lectura de cada ítem
+    public MovimientoDiario read() throws Exception {
+        return delegate.read();
     }
 
-    // Implementa la apertura de ItemStream para abrir el recurso de archivo antes de leer
     @Override
     public void open(ExecutionContext executionContext) throws ItemStreamException {
-        delegate.open(executionContext); // Abre el lector delegado
+        delegate.open(executionContext);
     }
 
-    // Implementa el cierre de ItemStream para cerrar el recurso de archivo después de leer
     @Override
     public void close() throws ItemStreamException {
-        delegate.close(); // Cierra el lector delegado
+        delegate.close();
     }
 
-    // Implementa la actualización del ExecutionContext si es necesario (opcional en este caso)
     @Override
     public void update(ExecutionContext executionContext) throws ItemStreamException {
         delegate.update(executionContext);

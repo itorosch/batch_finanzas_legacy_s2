@@ -1,0 +1,4 @@
+cuentaId,fecha,transaccion,monto,descripcion
+201,2024-01-01,deposito,15000,Ingreso anual
+202,2024-01-02,retiro,5000,Gasto anual
+203,2024-01-03,compra,2000,Compra anual
